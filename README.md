@@ -6,8 +6,8 @@ A simple cashier application built with **Java Swing** for managing products (CR
 
 | No | Name                     | Student ID     | 
 |----|--------------------------|----------------|
-| 1  | [Aisyatul Huriyah]       | [254107]       |
-| 2  | [Lucia Torres Kusuma W.] | [ID]           | 
+| 1  | [Aisyatul Huriyah]       | [254107060088] |
+| 2  | [Lucia Torres Kusuma W.] | [254107060071] | 
 | 3  | [Ratih Ramadhani]        | [254107060075] | 
 | 4  | [Tiara Pasha Ramadhani]  | [254107060138] |
 
