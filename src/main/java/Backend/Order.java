@@ -13,7 +13,6 @@ public class Order {
     // private Tax tax;
     // private IPaymentMethod paymentMethod;
 
-    // Constructor sesuai Class Diagram
     public Order(String orderId, String customerName, String cashierName) {
         this.orderId = orderId;
         this.customerName = customerName;
