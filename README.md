@@ -1,4 +1,4 @@
-# Cashier App with Inventory Management
+# Cashier Cafe App with Inventory Management
 
 A simple cashier application built with **Java Swing** for managing products (CRUD), processing sales transactions, and viewing transaction history. This project was created for the **Simple GUI Application & OOP Concepts** assignment.
 
