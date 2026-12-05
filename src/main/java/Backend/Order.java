@@ -10,8 +10,8 @@ public class Order {
     private String cashierName;
     private LocalDate orderDate;
     private List<OrderItem> items;
-    // private Tax tax;
-    // private IPaymentMethod paymentMethod;
+    private Tax tax;
+    private IPaymentMethod paymentMethod;
 
     public Order(String orderId, String customerName, String cashierName) {
         this.orderId = orderId;
@@ -25,14 +25,14 @@ public class Order {
         items.add(new OrderItem(product, qty));
     }
 
-    // public double calculateTotal() {
-    //     double subtotal = 0;
-    //     for (OrderItem item : items) {
-    //         subtotal += item.getSubtotal();
-    //     }
-    //     double taxAmount = (tax != null) ? tax.calculateTax(subtotal) : 0;
-    //     return subtotal + taxAmount;
-    // }
+    public double calculateTotal() {
+        double subtotal = 0;
+        for (OrderItem item : items) {
+            subtotal += item.getSubtotal();
+        }
+        double taxAmount = (tax != null) ? tax.calculateTax(subtotal) : 0;
+        return subtotal + taxAmount;
+    }
 
     public String getOrderId() {
         return orderId;
