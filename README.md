@@ -1,16 +1,15 @@
 <div align="center">
+  <img src="asset/loremIpsum.png" width="220" alt="Lorem Ipsum Cafe App Logo" />
+  <h1>LOREM IPSUM CAFE APP: CASHIER AND INVENTORY MANAGEMENT</h1>
+  <h3><em>Simple GUI Application &amp; OOP Concepts</em></h3>
 
-<img src="asset/loremIpsum.png" width="35%" alt="Lorem Ipsum Cafe App Banner" /> 
-
-# LOREM IPSUM CAFE APP: CASHIER AND INVENTORY MANAGEMENT
-### *Simple GUI Application & OOP Concepts*
-
-<p>
-  <img src="https://img.shields.io/badge/Java-Swing-BBA149?style=for-the-badge&logo=openjdk&logoColor=26302E" alt="Java Swing" />
-  <img src="https://img.shields.io/badge/Architecture-OOP-26302E?style=for-the-badge&logo=java&logoColor=EBE4CF" alt="OOP" />
-  <img src="https://img.shields.io/badge/Payment-Cash%20%26%20QRIS-EBE4CF?style=for-the-badge&logoColor=26302E" alt="Payment" />
-  <img src="https://img.shields.io/badge/Tax-11%25%20PPN-D03D01?style=for-the-badge&logoColor=EBE4CF" alt="Tax" />
-</p>
+  <p>
+    <img src="https://img.shields.io/badge/Java-Swing-BBA149?style=for-the-badge&logo=openjdk&logoColor=26302E" alt="Java Swing" />
+    <img src="https://img.shields.io/badge/Architecture-OOP-26302E?style=for-the-badge&logo=java&logoColor=EBE4CF" alt="OOP" />
+    <img src="https://img.shields.io/badge/Payment-Cash%20%26%20QRIS-EBE4CF?style=for-the-badge&logoColor=26302E" alt="Payment" />
+    <img src="https://img.shields.io/badge/Tax-11%25%20PPN-D03D01?style=for-the-badge&logoColor=EBE4CF" alt="Tax" />
+  </p>
+</div>
 
 <p>
   A simple cashier application built with <b>Java Swing</b> for managing products (CRUD), processing sales transactions, and viewing transaction history. This project was created for the <b>Simple GUI Application &amp; OOP Concepts</b> assignment.
