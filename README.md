@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="asset/loremIpsum.png" width="220" alt="Lorem Ipsum Cafe App Logo" />
+  <img src="asset/loremIpsum.png?v=2" width="220" alt="Lorem Ipsum Cafe App Logo"/>
   <h1>LOREM IPSUM CAFE APP: CASHIER AND INVENTORY MANAGEMENT</h1>
   <h3><em>Simple GUI Application &amp; OOP Concepts</em></h3>
 
