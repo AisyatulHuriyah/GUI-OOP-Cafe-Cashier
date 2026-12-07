@@ -3,7 +3,11 @@ package Frontend;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
@@ -32,10 +36,10 @@ import Backend.Tax;
 import Backend.TransactionService;
 
 public class CafePOSFrame extends JFrame {
-    private ProductService productService = new ProductService();
     private TransactionService transactionService = new TransactionService();
+    private List<Product> productList = new ArrayList<>();
     private Order currentOrder;
-    private int orderNo = 1;
+    private int orderCounter = 1;
 
     private JTextField txtCust = new JTextField("Guest", 10);
     private JTextField txtCashier = new JTextField("Esha", 10);
@@ -44,18 +48,27 @@ public class CafePOSFrame extends JFrame {
     private DefaultTableModel cartModel = new DefaultTableModel(new String[]{"Menu", "Qty", "Price", "Subtotal"}, 0);
     private JLabel lblTotal = new JLabel("Total (+10% PPN): Rp 0");
 
+    private JTextField txtProdId = new JTextField();
+    private JTextField txtProdName = new JTextField();
+    private JTextField txtProdPrice = new JTextField();
+    private JTextField txtProdStock = new JTextField();
+    private JTable tblMenu;
     private DefaultTableModel menuModel = new DefaultTableModel(new String[]{"ID", "Name", "Price", "Stock"}, 0);
+    private String selectedProductId = null;
+
     private DefaultTableModel historyModel = new DefaultTableModel(new String[]{"Order ID", "Date", "Customer", "Cashier", "Total"}, 0);
 
     public CafePOSFrame() {
         setTitle("Cafe Cashier POS");
-        setSize(820, 520);
+        setSize(860, 540);
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        productService.addProduct(new Product("P01", "Matcha Latte", 28000, 20));
-        productService.addProduct(new Product("P02", "Aren Coffee", 22000, 30));
-        productService.addProduct(new Product("P03", "Croissant", 25000, 15));
+        if (productService.getAll().isEmpty()) {
+            productService.addProduct(new Product("P01", "Matcha Latte", 28000, 20));
+            productService.addProduct(new Product("P02", "Aren Coffee", 22000, 30));
+            productService.addProduct(new Product("P03", "Croissant", 25000, 15));
+        }
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.addTab("1. Cashier (POS)", createPOSPanel());
@@ -64,7 +77,11 @@ public class CafePOSFrame extends JFrame {
         add(tabs);
 
         newOrder();
-        refreshAll();
+        loadData();
+    }
+
+    private String generateNextOrderId() {
+        return String.format("ORD-%03d", orderCounter++);
     }
 
     private JPanel createPOSPanel() {
@@ -104,19 +121,28 @@ public class CafePOSFrame extends JFrame {
     }
 
     private void newOrder() {
-        currentOrder = new Order("ORD-" + orderNo, txtCust.getText(), txtCashier.getText());
+        String nextId = generateNextOrderId();
+        currentOrder = new Order(nextId, txtCust.getText().trim(), txtCashier.getText().trim());
         refreshCart();
     }
 
     private void addItemToCart() {
         int idx = cmbProduct.getSelectedIndex();
-        if (idx < 0) return;
+        if (idx < 0 || idx >= productList.size()) return;
 
-        Product selected = productService.getAll().get(idx);
+        Product selected = productList.get(idx);
         int qty = (int) spnQty.getValue();
 
-        if (qty > selected.getStock()) {
-            JOptionPane.showMessageDialog(this, "Stok tidak cukup! Sisa: " + selected.getStock());
+        int qtyInCart = 0;
+        for (OrderItem item : currentOrder.getItems()) {
+            if (item.getProduct().getId().equals(selected.getId())) {
+                qtyInCart += item.getQuantity();
+            }
+        }
+
+        if (qty + qtyInCart > selected.getStock()) {
+            JOptionPane.showMessageDialog(this, "Stok tidak cukup! Sisa stok: " + selected.getStock(),
+                    "Validation Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
         currentOrder.addItem(selected, qty);
@@ -142,13 +168,23 @@ public class CafePOSFrame extends JFrame {
             return;
         }
 
-        Order finalOrder = new Order(currentOrder.getOrderId(), txtCust.getText(), txtCashier.getText());
+        if (txtCust.getText().trim().isEmpty() || txtCashier.getText().trim().isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Customer dan Cashier tidak boleh kosong!",
+                    "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        Order finalOrder = new Order(currentOrder.getOrderId(), txtCust.getText().trim(), txtCashier.getText().trim());
         for (OrderItem item : currentOrder.getItems()) {
             finalOrder.addItem(item.getProduct(), item.getQuantity());
         }
 
         Tax ppn = new Ppn();
-        double grandTotal = finalOrder.calculateTotal() + ppn.calculateTax(finalOrder.calculateTotal());
+        double subtotal = 0;
+        for (OrderItem item : finalOrder.getItems()) {
+            subtotal += item.getSubtotal();
+        }
+        double grandTotal = subtotal + ppn.calculateTax(subtotal);
 
         String[] options = {"Cash", "QRIS"};
         int choice = JOptionPane.showOptionDialog(this,
@@ -159,20 +195,23 @@ public class CafePOSFrame extends JFrame {
         if (choice == -1) return;
 
         IPaymentMethod payment;
-        if (choice == 0) { // CashPayment
-            String input = JOptionPane.showInputDialog(this, "Masukkan uang tunai (Rp):");
-            if (input == null) return;
-            payment = new CashPayment(Double.parseDouble(input));
-        } else { // QRISPayment
-            String wallet = JOptionPane.showInputDialog(this, "Nama E-Wallet (GoPay/Dana/OVO):");
-            if (wallet == null) return;
-            payment = new QRISPayment(wallet);
+        try {
+            if (choice == 0) {
+                String input = JOptionPane.showInputDialog(this, "Masukkan uang tunai (Rp):");
+                if (input == null) return;
+                payment = new CashPayment(Double.parseDouble(input.trim()));
+            } else {
+                String wallet = JOptionPane.showInputDialog(this, "Nama E-Wallet (GoPay/Dana/OVO):");
+                if (wallet == null || wallet.trim().isEmpty()) return;
+                payment = new QRISPayment(wallet.trim());
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Nominal pembayaran harus berupa angka!",
+                    "Error", JOptionPane.ERROR_MESSAGE);
+            return;
         }
 
         if (transactionService.checkout(finalOrder, payment, ppn)) {
-            finalOrder.setTax(ppn);
-            finalOrder.setPaymentMethod(payment);
-
             String infoBayar = (payment instanceof CashPayment)
                     ? "Cash | Kembalian: Rp " + (int) ((CashPayment) payment).getChange(grandTotal)
                     : "QRIS (" + ((QRISPayment) payment).geteWallet() + ")";
@@ -184,11 +223,11 @@ public class CafePOSFrame extends JFrame {
                     + "\nMetode: " + infoBayar,
                     "Struk Pembayaran", JOptionPane.INFORMATION_MESSAGE);
 
-            orderNo++;
             newOrder();
-            refreshAll();
+            loadData();
         } else {
-            JOptionPane.showMessageDialog(this, "Pembayaran gagal! Uang kurang atau input salah.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Pembayaran gagal! Uang kurang atau gagal menyimpan ke database.",
+                    "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -196,36 +235,145 @@ public class CafePOSFrame extends JFrame {
         JPanel p = new JPanel(new BorderLayout(10, 10));
         p.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JTable tblMenu = new JTable(menuModel);
-        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton btnAdd = new JButton("+ Tambah Menu");
-        JButton btnDel = new JButton("Hapus Menu");
+        JPanel form = new JPanel(new GridLayout(4, 2, 10, 8));
+        form.setBorder(BorderFactory.createEmptyBorder(5, 5, 5, 5));
+        form.add(new JLabel("Product ID (e.g. P04)"));
+        form.add(txtProdId);
+        form.add(new JLabel("Menu Name"));
+        form.add(txtProdName);
+        form.add(new JLabel("Price (Rp)"));
+        form.add(txtProdPrice);
+        form.add(new JLabel("Stock"));
+        form.add(txtProdStock);
 
-        btnAdd.addActionListener(e -> {
-            String id = JOptionPane.showInputDialog(this, "ID Produk (misal P04):");
-            String name = JOptionPane.showInputDialog(this, "Nama Menu:");
-            String price = JOptionPane.showInputDialog(this, "Harga:");
-            String stock = JOptionPane.showInputDialog(this, "Stok:");
-            if (id != null && name != null && price != null && stock != null) {
-                productService.addProduct(new Product(id, name, Double.parseDouble(price), Integer.parseInt(stock)));
-                refreshAll();
+        tblMenu = new JTable(menuModel);
+        tblMenu.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting() && tblMenu.getSelectedRow() != -1) {
+                fillMenuForm();
             }
         });
 
-        btnDel.addActionListener(e -> {
-            int row = tblMenu.getSelectedRow();
-            if (row >= 0) {
-                String id = menuModel.getValueAt(row, 0).toString();
-                productService.deleteProduct(id);
-                refreshAll();
-            }
-        });
+        JButton btnSave = new JButton("Save");
+        JButton btnUpdate = new JButton("Update");
+        JButton btnDelete = new JButton("Delete");
+        JButton btnReset = new JButton("Reset");
 
-        bottom.add(btnAdd);
-        bottom.add(btnDel);
+        btnSave.addActionListener(e -> saveMenu());
+        btnUpdate.addActionListener(e -> updateMenu());
+        btnDelete.addActionListener(e -> deleteMenu());
+        btnReset.addActionListener(e -> resetMenuForm());
+
+        JPanel bottom = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        bottom.add(btnSave);
+        bottom.add(btnUpdate);
+        bottom.add(btnDelete);
+        bottom.add(btnReset);
+
+        p.add(form, BorderLayout.NORTH);
         p.add(new JScrollPane(tblMenu), BorderLayout.CENTER);
         p.add(bottom, BorderLayout.SOUTH);
         return p;
+    }
+
+    private boolean validateMenuInput() {
+        String id = txtProdId.getText().trim();
+        String name = txtProdName.getText().trim();
+        String priceStr = txtProdPrice.getText().trim();
+        String stockStr = txtProdStock.getText().trim();
+
+        if (id.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Product ID must not be blank!", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            txtProdId.requestFocus();
+            return false;
+        }
+        if (name.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Menu name must not be blank!", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            txtProdName.requestFocus();
+            return false;
+        }
+        try {
+            double price = Double.parseDouble(priceStr);
+            if (price < 0) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Price must be a valid positive number!", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            txtProdPrice.requestFocus();
+            return false;
+        }
+        try {
+            int stock = Integer.parseInt(stockStr);
+            if (stock < 0) throw new NumberFormatException();
+        } catch (NumberFormatException e) {
+            JOptionPane.showMessageDialog(this, "Stock must be a valid integer!", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            txtProdStock.requestFocus();
+            return false;
+        }
+        return true;
+    }
+
+    private void saveMenu() {
+        if (!validateMenuInput()) return;
+
+        Product pr = new Product(
+            txtProdId.getText().trim(),
+            txtProdName.getText().trim(),
+            Double.parseDouble(txtProdPrice.getText().trim()),
+            Integer.parseInt(txtProdStock.getText().trim())
+        );
+
+        productService.addProduct(pr);
+        JOptionPane.showMessageDialog(this, "Successfully saved");
+        loadData();
+        resetMenuForm();
+    }
+
+    private void updateMenu() {
+        if (selectedProductId == null) {
+            JOptionPane.showMessageDialog(this, "Select data first");
+            return;
+        }
+        if (!validateMenuInput()) return;
+
+        productService.updateProduct(
+            selectedProductId,
+            Double.parseDouble(txtProdPrice.getText().trim()),
+            Integer.parseInt(txtProdStock.getText().trim())
+        );
+
+        JOptionPane.showMessageDialog(this, "Successfully updated");
+        loadData();
+        resetMenuForm();
+    }
+
+    private void deleteMenu() {
+        if (selectedProductId == null) {
+            JOptionPane.showMessageDialog(this, "Select data first");
+            return;
+        }
+
+        productService.deleteProduct(selectedProductId);
+        JOptionPane.showMessageDialog(this, "Successfully deleted");
+        loadData();
+        resetMenuForm();
+    }
+
+    private void fillMenuForm() {
+        int row = tblMenu.getSelectedRow();
+        selectedProductId = menuModel.getValueAt(row, 0).toString();
+        txtProdId.setText(selectedProductId);
+        txtProdId.setEditable(false);
+        txtProdName.setText(menuModel.getValueAt(row, 1).toString());
+        txtProdPrice.setText(menuModel.getValueAt(row, 2).toString());
+        txtProdStock.setText(menuModel.getValueAt(row, 3).toString());
+    }
+
+    private void resetMenuForm() {
+        txtProdId.setText("");
+        txtProdId.setEditable(true);
+        txtProdName.setText("");
+        txtProdPrice.setText("");
+        txtProdStock.setText("");
+        selectedProductId = null;
+        tblMenu.clearSelection();
     }
 
     private JPanel createHistoryPanel() {
@@ -235,17 +383,25 @@ public class CafePOSFrame extends JFrame {
         return p;
     }
 
-    private void refreshAll() {
+    private void loadData() {
         cmbProduct.removeAllItems();
         menuModel.setRowCount(0);
-        for (Product pr : productService.getAll()) {
+        productList = productService.getAll();
+
+        for (Product pr : productList) {
             cmbProduct.addItem(pr.getName() + " - Rp" + (int) pr.getPrice() + " (Stok: " + pr.getStock() + ")");
             menuModel.addRow(new Object[]{pr.getId(), pr.getName(), pr.getPrice(), pr.getStock()});
         }
+
         historyModel.setRowCount(0);
         for (Order o : transactionService.getHistory()) {
+            double sub = 0;
+            for (OrderItem item : o.getItems()) {
+                sub += item.getSubtotal();
+            }
+            double total = sub + new Ppn().calculateTax(sub);
             historyModel.addRow(new Object[]{
-                o.getOrderId(), o.getOrderDate(), o.getCustomerName(), o.getCashierName(), "Rp " + (int) o.calculateTotal()
+                o.getOrderId(), o.getOrderDate(), o.getCustomerName(), o.getCashierName(), "Rp " + (int) total
             });
         }
     }
