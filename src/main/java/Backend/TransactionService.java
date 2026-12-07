@@ -135,42 +135,45 @@ public class TransactionService {
                         + "from order_items oi left join products p on oi.product_id = p.id "
                         + "where oi.order_id = ?";
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement psOrders = conn.prepareStatement(sqlOrders);
-             ResultSet rsOrders = psOrders.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            if (conn == null) return history;
 
-            while (rsOrders.next()) {
-                Order order = new Order(
-                    rsOrders.getString("order_id"),
-                    rsOrders.getString("customer_name"),
-                    rsOrders.getString("cashier_name")
-                );
+            try (PreparedStatement psOrders = conn.prepareStatement(sqlOrders);
+                 ResultSet rsOrders = psOrders.executeQuery()) {
 
-                Date sqlDate = rsOrders.getDate("order_date");
-                if (sqlDate != null) {
-                    order.setOrderDate(sqlDate.toLocalDate());
-                }
+                while (rsOrders.next()) {
+                    Order order = new Order(
+                        rsOrders.getString("order_id"),
+                        rsOrders.getString("customer_name"),
+                        rsOrders.getString("cashier_name")
+                    );
 
-                if (rsOrders.getObject("tax_id") != null) {
-                    order.setTax(new Ppn());
-                }
+                    Date sqlDate = rsOrders.getDate("order_date");
+                    if (sqlDate != null) {
+                        order.setOrderDate(sqlDate.toLocalDate());
+                    }
 
-                try (PreparedStatement psItems = conn.prepareStatement(sqlItems)) {
-                    psItems.setString(1, order.getOrderId());
-                    try (ResultSet rsItems = psItems.executeQuery()) {
-                        while (rsItems.next()) {
-                            Product prod = new Product(
-                                rsItems.getString("product_id"),
-                                rsItems.getString("product_name"),
-                                rsItems.getDouble("unit_price"),
-                                rsItems.getInt("stock")
-                            );
-                            order.addItem(prod, rsItems.getInt("quantity"));
+                    if (rsOrders.getObject("tax_id") != null) {
+                        order.setTax(new Ppn());
+                    }
+
+                    try (PreparedStatement psItems = conn.prepareStatement(sqlItems)) {
+                        psItems.setString(1, order.getOrderId());
+                        try (ResultSet rsItems = psItems.executeQuery()) {
+                            while (rsItems.next()) {
+                                Product prod = new Product(
+                                    rsItems.getString("product_id"),
+                                    rsItems.getString("product_name"),
+                                    rsItems.getDouble("unit_price"),
+                                    rsItems.getInt("stock")
+                                );
+                                order.addItem(prod, rsItems.getInt("quantity"));
+                            }
                         }
                     }
-                }
 
-                history.add(order);
+                    history.add(order);
+                }
             }
         } catch (Exception e) {
             System.out.println("Error getHistory: " + e.getMessage());
@@ -182,23 +185,26 @@ public class TransactionService {
         String sql = "select order_id from orders";
         int maxNo = 0;
 
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getConnection()) {
+            if (conn == null) return "ORD-001";
 
-            while (rs.next()) {
-                String id = rs.getString("order_id");
-                if (id != null && id.startsWith("ORD-")) {
-                    try {
-                        int num = Integer.parseInt(id.substring(4));
-                        if (num > maxNo) maxNo = num;
-                    } catch (NumberFormatException ignored) {
+            try (PreparedStatement ps = conn.prepareStatement(sql);
+                 ResultSet rs = ps.executeQuery()) {
+
+                while (rs.next()) {
+                    String id = rs.getString("order_id");
+                    if (id != null && id.startsWith("ORD-")) {
+                        try {
+                            int num = Integer.parseInt(id.substring(4));
+                            if (num > maxNo) maxNo = num;
+                        } catch (NumberFormatException ignored) {
+                        }
                     }
                 }
             }
         } catch (Exception e) {
             System.out.println("Error generateNextOrderId: " + e.getMessage());
         }
-        return "ORD-" + (maxNo + 1);
+        return String.format("ORD-%03d", maxNo + 1);
     }
 }
