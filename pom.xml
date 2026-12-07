@@ -5,7 +5,7 @@ instance"
 
     <modelVersion>4.0.0</modelVersion>
     <groupId>com.mycompany</groupId>
-    <artifactId>dashboard-cashier-cafe</artifactId>
+    <artifactId>pos-cashier-cafe</artifactId>
     <version>1.0-SNAPSHOT</version>
     <packaging>jar</packaging>
     <properties>
@@ -14,7 +14,7 @@ instance"
         <maven.compiler.source>20</maven.compiler.source>
         <maven.compiler.target>20</maven.compiler.target>
 
-        <exec.mainClass>DashboardCashierLoremIpsumCafe</exec.mainClass>
+        <exec.mainClass>Frontend.CafePOSFrame</exec.mainClass>
     </properties>
     <dependencies>
         <dependency>

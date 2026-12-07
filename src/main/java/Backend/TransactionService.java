@@ -6,20 +6,18 @@ import java.util.List;
 public class TransactionService {
 
     private List<Order> orderHistory;
-    private ProductService productService;
 
-    public TransactionService(ProductService productService) {
+    public TransactionService() {
         this.orderHistory = new ArrayList<>();
-        this.productService = productService;
     }
 
     public boolean checkout(Order order, IPaymentMethod payment, Tax tax) {
+        order.setTax(tax);
+        order.setPaymentMethod(payment);
 
         double total = order.calculateTotal();
-        total += tax.calculateTax(total);
 
         if (payment.pay(total)) {
-
             for (OrderItem item : order.getItems()) {
                 item.getProduct().reduceStock(item.getQuantity());
             }
