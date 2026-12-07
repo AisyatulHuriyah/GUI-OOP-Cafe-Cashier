@@ -74,19 +74,19 @@ public class Order {
         this.items = items;
     }
 
-    // public Tax getTax() {
-    //     return tax;
-    // }
+    public Tax getTax() {
+        return tax;
+    }
 
-    // public void setTax(Tax tax) {
-    //     this.tax = tax;
-    // }
+    public void setTax(Tax tax) {
+        this.tax = tax;
+    }
 
-    // public IPaymentMethod getPaymentMethod() {
-    //     return paymentMethod;
-    // }
+    public IPaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
 
-    // public void setPaymentMethod(IPaymentMethod paymentMethod) {
-    //     this.paymentMethod = paymentMethod;
-    // }
+    public void setPaymentMethod(IPaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
 }

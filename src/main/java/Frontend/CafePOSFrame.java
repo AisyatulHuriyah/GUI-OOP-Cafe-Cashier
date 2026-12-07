@@ -36,8 +36,7 @@ import Backend.Tax;
 import Backend.TransactionService;
 
 public class CafePOSFrame extends JFrame {
-    private ProductService productService = new ProductService();
-    private TransactionService transactionService = new TransactionService(productService);
+    private TransactionService transactionService = new TransactionService();
     private List<Product> productList = new ArrayList<>();
     private Order currentOrder;
     private int orderCounter = 1;
