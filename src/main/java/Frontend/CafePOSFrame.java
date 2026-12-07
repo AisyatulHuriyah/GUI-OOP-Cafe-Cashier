@@ -66,9 +66,10 @@ public class CafePOSFrame extends JFrame {
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
         if (productService.getAll().isEmpty()) {
-            productService.addProduct(new Product("P01", "Matcha Latte", 28000, 20));
-            productService.addProduct(new Product("P02", "Aren Coffee", 22000, 30));
-            productService.addProduct(new Product("P03", "Croissant", 25000, 15));
+            productService.addProduct(new Product("P01", "Cold Brew", 18000, 30));
+            productService.addProduct(new Product("P02", "Oolong Macchiato", 22000, 25));
+            productService.addProduct(new Product("P03", "Nagasari", 16000, 25));
+            productService.addProduct(new Product("P04", "Chicken Crunch Wrap Supreme", 30000, 35));
         }
 
         JTabbedPane tabs = new JTabbedPane();
