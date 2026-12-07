@@ -7,7 +7,7 @@
     <img src="https://img.shields.io/badge/Java-Swing-BBA149?style=for-the-badge&logo=openjdk&logoColor=26302E" alt="Java Swing" />
     <img src="https://img.shields.io/badge/Architecture-OOP-26302E?style=for-the-badge&logo=java&logoColor=EBE4CF" alt="OOP" />
     <img src="https://img.shields.io/badge/Payment-Cash%20%26%20QRIS-EBE4CF?style=for-the-badge&logoColor=26302E" alt="Payment" />
-    <img src="https://img.shields.io/badge/Tax-11%25%20PPN-D03D01?style=for-the-badge&logoColor=EBE4CF" alt="Tax" />
+    <img src="https://img.shields.io/badge/Tax-10%25%20PPN-D03D01?style=for-the-badge&logoColor=EBE4CF" alt="Tax" />
   </p>
 </div>
 
@@ -35,7 +35,7 @@
 - **Product Management (CRUD)** — Add, view, update, and delete products (`ID`, `name`, `price`, `stock`).
 - **Transactions** — Select a product, enter a quantity, add it to the cart, and calculate the total.
 - **Payment Methods** — Supports **Cash** and **QRIS**.
-- **Tax Types** — Supports **11% VAT (PPN)**.
+- **Tax Types** — Supports **10% VAT (PPN)**.
 - **Automatic Stock Reduction** — Automatically deducts inventory after a successful transaction, and rejects transactions if stock is insufficient.
 - **Sales History & Receipt** — Tracks past sales and generates a printable **receipt**.
 - **Input Validation** — Handles empty fields, invalid numbers, insufficient stock, and insufficient cash.
@@ -75,7 +75,7 @@ This project applies **two pillars** of OOP: **Abstract Class** and **Interface*
 
 | Subclass | `calculateTax()` Behavior |
 | :--- | :--- |
-| **`PPN`** | `subtotal × 11%` |
+| **`PPN`** | `subtotal × 1o%` |
 | **`NoTax`** | Always returns `0` |
 
 Tax is deliberately separated from `Product` so the tax type can be chosen at transaction time and new types (for example `PPNBM`) can be added without changing other classes.
