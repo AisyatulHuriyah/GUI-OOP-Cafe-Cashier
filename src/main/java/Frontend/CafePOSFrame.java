@@ -5,6 +5,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -37,8 +38,9 @@ import Backend.TransactionService;
 public class CafePOSFrame extends JFrame {
     private ProductService productService = new ProductService();
     private TransactionService transactionService = new TransactionService();
-    private ArrayList<Product> productList = new ArrayList<>();
+    private List<Product> productList = new ArrayList<>();
     private Order currentOrder;
+    private int orderCounter = 1;
 
     private JTextField txtCust = new JTextField("Guest", 10);
     private JTextField txtCashier = new JTextField("Esha", 10);
@@ -47,7 +49,6 @@ public class CafePOSFrame extends JFrame {
     private DefaultTableModel cartModel = new DefaultTableModel(new String[]{"Menu", "Qty", "Price", "Subtotal"}, 0);
     private JLabel lblTotal = new JLabel("Total (+10% PPN): Rp 0");
 
-    // Tab 2: Manage Menu Components (CRUD seperti FormLibraryMember)
     private JTextField txtProdId = new JTextField();
     private JTextField txtProdName = new JTextField();
     private JTextField txtProdPrice = new JTextField();
@@ -56,7 +57,6 @@ public class CafePOSFrame extends JFrame {
     private DefaultTableModel menuModel = new DefaultTableModel(new String[]{"ID", "Name", "Price", "Stock"}, 0);
     private String selectedProductId = null;
 
-    // Tab 3: Order History Components
     private DefaultTableModel historyModel = new DefaultTableModel(new String[]{"Order ID", "Date", "Customer", "Cashier", "Total"}, 0);
 
     public CafePOSFrame() {
@@ -65,7 +65,7 @@ public class CafePOSFrame extends JFrame {
         setLocationRelativeTo(null);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
 
-        if (productService.isEmpty()) {
+        if (productService.getAll().isEmpty()) {
             productService.addProduct(new Product("P01", "Matcha Latte", 28000, 20));
             productService.addProduct(new Product("P02", "Aren Coffee", 22000, 30));
             productService.addProduct(new Product("P03", "Croissant", 25000, 15));
@@ -79,6 +79,10 @@ public class CafePOSFrame extends JFrame {
 
         newOrder();
         loadData();
+    }
+
+    private String generateNextOrderId() {
+        return String.format("ORD-%03d", orderCounter++);
     }
 
     private JPanel createPOSPanel() {
@@ -118,7 +122,7 @@ public class CafePOSFrame extends JFrame {
     }
 
     private void newOrder() {
-        String nextId = transactionService.generateNextOrderId();
+        String nextId = generateNextOrderId();
         currentOrder = new Order(nextId, txtCust.getText().trim(), txtCashier.getText().trim());
         refreshCart();
     }
@@ -177,8 +181,11 @@ public class CafePOSFrame extends JFrame {
         }
 
         Tax ppn = new Ppn();
-        finalOrder.setTax(ppn);
-        double grandTotal = finalOrder.calculateTotal();
+        double subtotal = 0;
+        for (OrderItem item : finalOrder.getItems()) {
+            subtotal += item.getSubtotal();
+        }
+        double grandTotal = subtotal + ppn.calculateTax(subtotal);
 
         String[] options = {"Cash", "QRIS"};
         int choice = JOptionPane.showOptionDialog(this,
@@ -314,13 +321,10 @@ public class CafePOSFrame extends JFrame {
             Integer.parseInt(txtProdStock.getText().trim())
         );
 
-        if (productService.addProduct(pr)) {
-            JOptionPane.showMessageDialog(this, "Successfully saved");
-            loadData();
-            resetMenuForm();
-        } else {
-            JOptionPane.showMessageDialog(this, "Failed to save menu! (ID mungkin sudah terdaftar)", "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        productService.addProduct(pr);
+        JOptionPane.showMessageDialog(this, "Successfully saved");
+        loadData();
+        resetMenuForm();
     }
 
     private void updateMenu() {
@@ -330,20 +334,15 @@ public class CafePOSFrame extends JFrame {
         }
         if (!validateMenuInput()) return;
 
-        Product pr = new Product(
+        productService.updateProduct(
             selectedProductId,
-            txtProdName.getText().trim(),
             Double.parseDouble(txtProdPrice.getText().trim()),
             Integer.parseInt(txtProdStock.getText().trim())
         );
 
-        if (productService.updateProduct(pr)) {
-            JOptionPane.showMessageDialog(this, "Successfully updated");
-            loadData();
-            resetMenuForm();
-        } else {
-            JOptionPane.showMessageDialog(this, "Failed to update menu!", "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        JOptionPane.showMessageDialog(this, "Successfully updated");
+        loadData();
+        resetMenuForm();
     }
 
     private void deleteMenu() {
@@ -352,13 +351,10 @@ public class CafePOSFrame extends JFrame {
             return;
         }
 
-        if (productService.deleteProduct(selectedProductId)) {
-            JOptionPane.showMessageDialog(this, "Successfully deleted");
-            loadData();
-            resetMenuForm();
-        } else {
-            JOptionPane.showMessageDialog(this, "Failed to delete menu! (Menu sudah memiliki riwayat transaksi)", "Error", JOptionPane.ERROR_MESSAGE);
-        }
+        productService.deleteProduct(selectedProductId);
+        JOptionPane.showMessageDialog(this, "Successfully deleted");
+        loadData();
+        resetMenuForm();
     }
 
     private void fillMenuForm() {
@@ -400,8 +396,13 @@ public class CafePOSFrame extends JFrame {
 
         historyModel.setRowCount(0);
         for (Order o : transactionService.getHistory()) {
+            double sub = 0;
+            for (OrderItem item : o.getItems()) {
+                sub += item.getSubtotal();
+            }
+            double total = sub + new Ppn().calculateTax(sub);
             historyModel.addRow(new Object[]{
-                o.getOrderId(), o.getOrderDate(), o.getCustomerName(), o.getCashierName(), "Rp " + (int) o.calculateTotal()
+                o.getOrderId(), o.getOrderDate(), o.getCustomerName(), o.getCashierName(), "Rp " + (int) total
             });
         }
     }
