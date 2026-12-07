@@ -1,37 +1,111 @@
 package Backend;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
-import java.util.List;
 
 public class ProductService {
 
-    private List<Product> products;
+    public ArrayList<Product> getAll() {
+        ArrayList<Product> list = new ArrayList<>();
+        String sql = "select id, name, price, stock from products order by id asc";
 
-    public ProductService() {
-        this.products = new ArrayList<>();
-    }
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-    public void addProduct(Product p) {
-        products.add(p);
-    }
-
-    public void updateProduct(String id, double price, int stock) {
-        for (Product product : products) {
-            if (product.getId().equals(id)) {
-                product.setPrice(price);
-                product.setStock(stock);
-                return;
+            while (rs.next()) {
+                list.add(new Product(
+                    rs.getString("id"),
+                    rs.getString("name"),
+                    rs.getDouble("price"),
+                    rs.getInt("stock")
+                ));
             }
+        } catch (Exception e) {
+            System.out.println("Error getAll products: " + e.getMessage());
         }
-
-        System.out.println("Product not found.");
+        return list;
     }
 
-    public void deleteProduct(String id) {
-        products.removeIf(product -> product.getId().equals(id));
+    public boolean isEmpty() {
+        String sql = "select count(*) from products";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                return rs.getInt(1) == 0;
+            }
+        } catch (Exception e) {
+            System.out.println("Error check products: " + e.getMessage());
+        }
+        return false;
     }
 
-    public List<Product> getAll() {
-        return products;
+    public boolean addProduct(Product p) {
+        String sql = "insert into products (id, name, price, stock) values (?, ?, ?, ?)";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, p.getId());
+            ps.setString(2, p.getName());
+            ps.setDouble(3, p.getPrice());
+            ps.setInt(4, p.getStock());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Error addProduct: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean updateProduct(Product p) {
+        String sql = "update products set name = ?, price = ?, stock = ? where id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, p.getName());
+            ps.setDouble(2, p.getPrice());
+            ps.setInt(3, p.getStock());
+            ps.setString(4, p.getId());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Error updateProduct: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean updateProduct(String id, double price, int stock) {
+        String sql = "update products set price = ?, stock = ? where id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDouble(1, price);
+            ps.setInt(2, stock);
+            ps.setString(3, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Error updateProduct: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean deleteProduct(String id) {
+        String sql = "delete from products where id = ?";
+
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, id);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            System.out.println("Error deleteProduct: " + e.getMessage());
+            return false;
+        }
     }
 }
