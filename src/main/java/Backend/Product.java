@@ -42,11 +42,6 @@ public class Product {
         this.stock = stock;
     }
 
-    /**
-     * Reduces the stock by the given quantity.
-     * Throws IllegalArgumentException if the quantity is invalid
-     * or greater than the available stock.
-     */
     public void reduceStock(int qty) {
         if (qty <= 0) {
             throw new IllegalArgumentException("Quantity must be greater than 0.");
